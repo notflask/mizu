@@ -30,6 +30,7 @@ jobs:
       - name: Package
         run: |
           v=${GITHUB_REF_NAME:-dev}
+          v=${v//\//-}  # branch names may contain slashes
           d=mizu-$v-linux-x86_64
           mkdir -p $d/share/applications $d/share/icons
           cp target/release/mizu LICENSE README.md $d/
@@ -59,12 +60,15 @@ jobs:
       - name: AppImage
         run: |
           v=${GITHUB_REF_NAME:-dev}
+          v=${v//\//-}  # branch names may contain slashes
           curl -fsSLo linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x linuxdeploy
           id=io.github.notflask.Mizu
           mkdir -p AppDir/usr/share/icons
           cp -r assets/icons/generated/linux/hicolor AppDir/usr/share/icons/
           install -Dm644 packaging/linux/$id.metainfo.xml AppDir/usr/share/metainfo/$id.appdata.xml
+          # appimagetool makes .DirIcon from an icon at the top of the AppDir.
+          cp assets/icons/generated/linux/hicolor/256x256/apps/$id.png AppDir/
           # Vulkan, Wayland, xkbcommon and GL come from the host, never from the image.
           export NO_STRIP=1
           ./linuxdeploy --appdir AppDir \
@@ -93,7 +97,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $v = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
+          $v = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME -replace "/", "-" } else { "dev" }
           $d = "mizu-$v-windows-x86_64"
           New-Item -ItemType Directory $d | Out-Null
           Copy-Item target/release/mizu.exe, LICENSE, README.md $d
@@ -104,7 +108,7 @@ jobs:
           choco install wixtoolset --version 3.14.1 -y --no-progress
           $env:WIX = "C:\Program Files (x86)\WiX Toolset v3.14\"
           cargo install cargo-wix --locked
-          $v = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
+          $v = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME -replace "/", "-" } else { "dev" }
           cargo wix --package mizu --no-build --nocapture -I packaging/windows/main.wxs --output "mizu-$v-windows-x86_64.msi"
       - uses: actions/upload-artifact@v4
         with:
@@ -127,6 +131,7 @@ jobs:
       - name: Bundle
         run: |
           v=${GITHUB_REF_NAME:-dev}
+          v=${v//\//-}  # branch names may contain slashes
           app=mizu.app
           lipo -create -output mizu-universal \
             target/aarch64-apple-darwin/release/mizu target/x86_64-apple-darwin/release/mizu
