@@ -105,7 +105,7 @@ jobs:
           $env:WIX = "C:\Program Files (x86)\WiX Toolset v3.14\"
           cargo install cargo-wix --locked
           $v = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
-          cargo wix --no-build --nocapture -I packaging/windows/main.wxs --output "mizu-$v-windows-x86_64.msi"
+          cargo wix --package mizu --no-build --nocapture -I packaging/windows/main.wxs --output "mizu-$v-windows-x86_64.msi"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
