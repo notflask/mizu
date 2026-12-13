@@ -165,7 +165,12 @@ mod tests {
         std::fs::rename(&tmp, &file).unwrap();
         w.rx.recv_timeout(Duration::from_secs(5))
             .expect("no event after rename");
-        assert!(hits.load(Ordering::SeqCst) >= 1);
+        // The event is sent before `wake` is called, so give it a moment.
+        let woken_by = std::time::Instant::now() + Duration::from_secs(2);
+        while hits.load(Ordering::SeqCst) == 0 {
+            assert!(std::time::Instant::now() < woken_by, "wake was not called");
+            std::thread::sleep(Duration::from_millis(10));
+        }
         // FSEvents (macOS) can deliver the rename in more than one debounced
         // batch, so wait until the watcher has gone quiet before checking
         // that unrelated files do not trigger.
