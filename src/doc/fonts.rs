@@ -111,7 +111,12 @@ mod tests {
     fn finds_installed_fonts_by_postscript_and_family_name() {
         let db = db();
         // Machines without fonts (minimal containers) have nothing to find.
-        let Some(face) = db.faces().find(|f| !f.post_script_name.is_empty()) else {
+        // Bitmap-only faces such as Noto Color Emoji are installed but MuPDF
+        // cannot load them, so pick one it can.
+        let Some(face) = db
+            .faces()
+            .find(|f| !f.post_script_name.is_empty() && load(db, f.id).is_some())
+        else {
             return;
         };
         let hints = FontHints::default();
